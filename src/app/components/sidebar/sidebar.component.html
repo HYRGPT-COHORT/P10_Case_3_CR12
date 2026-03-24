@@ -1,0 +1,76 @@
+<div class="d-flex flex-column flex-shrink-0 bg-dark h-100" style="width:260px;">
+
+  <!-- Brand -->
+  <div class="px-3 py-3 border-bottom border-secondary">
+    <div class="fw-bold fs-5 text-white">ITS</div>
+    <div class="small text-secondary">Issue Tracking System</div>
+  </div>
+
+  <!-- Profile -->
+  <div class="text-center px-3 py-4 border-bottom border-secondary">
+    <img [src]="user?.profileImage || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'"
+         class="rounded-circle d-block mx-auto mb-3 border border-2 border-primary"
+         style="width:80px; height:80px; object-fit:cover;">
+    <div class="fw-bold text-white mb-1">{{ user?.name }}</div>
+    <div class="small text-secondary text-truncate px-2">{{ user?.email }}</div>
+  </div>
+
+  <!-- Nav Label -->
+  <div class="px-3 pt-3 pb-1 text-uppercase text-secondary fw-bold"
+       style="font-size:10px; letter-spacing:0.08em;">Navigation</div>
+
+  <!-- Nav Items -->
+  <div class="px-2 mb-2">
+
+    <a routerLink="/owner-dashboard"
+       class="btn w-100 text-start d-flex align-items-center gap-2 rounded-3 mb-1 fw-semibold text-decoration-none"
+       [class.btn-primary]="activePage === 'dashboard'"
+       [class.text-secondary]="activePage !== 'dashboard'">
+      <i class="bi bi-grid-fill"></i> Project Dashboard
+    </a>
+
+    <a routerLink="/create-project"
+       class="btn w-100 text-start d-flex align-items-center gap-2 rounded-3 mb-1 fw-semibold text-decoration-none"
+       [class.btn-primary]="activePage === 'create-project'"
+       [class.text-secondary]="activePage !== 'create-project'">
+      <i class="bi bi-folder-plus"></i> Create Project
+    </a>
+
+    <a routerLink="/create-issue"
+       class="btn w-100 text-start d-flex align-items-center gap-2 rounded-3 mb-1 fw-semibold text-decoration-none"
+       [class.btn-primary]="activePage === 'create-issue'"
+       [class.text-secondary]="activePage !== 'create-issue'">
+      <i class="bi bi-plus-circle"></i> Create Issue
+    </a>
+
+  </div>
+
+  <!-- Overview Label -->
+  <div class="px-3 pt-2 pb-1 text-uppercase text-secondary fw-bold"
+       style="font-size:10px; letter-spacing:0.08em;">Overview</div>
+
+  <!-- Stats -->
+  <div class="mx-2 p-3 rounded-3 border border-secondary bg-black bg-opacity-25">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="d-flex align-items-center gap-2 small text-secondary">
+        <span class="rounded-circle bg-primary d-inline-block" style="width:8px;height:8px;"></span>
+        Projects
+      </span>
+      <span class="fw-bold text-white">{{ projectsCount }}</span>
+    </div>
+    <div class="d-flex justify-content-between align-items-center">
+      <span class="d-flex align-items-center gap-2 small text-secondary">
+        <span class="rounded-circle bg-danger d-inline-block" style="width:8px;height:8px;"></span>
+        Issues
+      </span>
+      <span class="fw-bold text-white">{{ issuesCount }}</span>
+    </div>
+  </div>
+
+  <!-- Logout -->
+  <button (click)="logout()"
+          class="btn btn-outline-danger d-flex align-items-center gap-2 fw-semibold rounded-3 mx-2 mt-auto mb-3">
+    <i class="bi bi-box-arrow-right"></i> Logout
+  </button>
+
+</div>

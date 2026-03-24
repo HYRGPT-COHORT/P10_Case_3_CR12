@@ -1,0 +1,10 @@
+/* You can add global styles to this file, and also import other style files */
+body {
+  background: linear-gradient(to right, #eef2f3, #dfe9f3);
+}
+
+.card {
+  max-width: 500px;
+}
+
+

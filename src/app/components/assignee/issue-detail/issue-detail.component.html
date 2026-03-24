@@ -1,0 +1,274 @@
+<div class="d-flex vh-100 overflow-hidden" style="background:#f0faf8;">
+
+  <!--SIDEBAR-->
+  <div class="d-flex flex-column flex-shrink-0"
+       style="width:260px; background:#134e4a;">
+
+    <!-- Brand -->
+    <div class="px-3 py-3 border-bottom"
+         style="border-color:rgba(255,255,255,0.1)!important;">
+      <div class="fw-bold fs-5 text-white">ITS</div>
+      <div class="small" style="color:#99f6e4;">Issue Tracking System</div>
+    </div>
+
+    <!-- Profile -->
+    <div class="text-center px-3 py-4 border-bottom"
+         style="border-color:rgba(255,255,255,0.1)!important;">
+      <img [src]="user?.profileImage || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'"
+           class="rounded-circle d-block mx-auto mb-3"
+           style="width:80px;height:80px;object-fit:cover;border:3px solid #2dd4bf;">
+      <div class="fw-bold text-white mb-1">{{user?.name}}</div>
+      <div class="small text-truncate px-2" style="color:#99f6e4;">{{user?.email}}</div>
+    </div>
+
+    <!-- Issues count -->
+    <div class="mx-3 mt-4 p-3 rounded-3 text-center"
+         style="background:rgba(45,212,191,0.15); border:1px solid rgba(45,212,191,0.3);">
+      <div class="fw-bold text-white" style="font-size:2rem;">{{issueCount}}</div>
+      <div class="small fw-semibold" style="color:#99f6e4;">Issues Assigned</div>
+    </div>
+
+    <!-- Back to dashboard -->
+    <div class="mx-3 mt-3">
+      <a routerLink="/user-dashboard"
+         class="btn w-100 d-flex align-items-center gap-2 rounded-3 fw-semibold text-decoration-none"
+         style="background:rgba(45,212,191,0.15);
+                border:1px solid rgba(45,212,191,0.3); color:#99f6e4;">
+        <i class="bi bi-grid-fill"></i> Issue Dashboard
+      </a>
+    </div>
+
+    <!-- Logout -->
+    <button (click)="logout()"
+            class="btn d-flex align-items-center gap-2 fw-semibold rounded-3 mx-3 mt-auto mb-3"
+            style="padding:11px 14px; background:rgba(239,68,68,0.15);
+                   border:1px solid rgba(239,68,68,0.3); color:#fca5a5;">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </button>
+  </div>
+
+  <!-- MAIN -->
+  <div class="d-flex flex-column flex-grow-1 overflow-hidden" style="min-width:0;">
+
+    <!-- TOP NAV -->
+    <div class="d-flex align-items-center justify-content-between px-4"
+         style="height:62px; flex-shrink:0;
+                background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item">
+            <a routerLink="/user-dashboard"
+               class="text-decoration-none fw-semibold"
+               style="color:#99f6e4;">
+              Issue Dashboard
+            </a>
+          </li>
+          <li class="breadcrumb-item active fw-semibold text-white"
+              aria-current="page">Issue Details</li>
+        </ol>
+      </nav>
+      <h5 class="fw-bold mb-0 text-white text-nowrap">Issue Tracking System</h5>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="flex-grow-1 overflow-y-auto p-4" style="min-width:0;">
+
+      <!-- Loading -->
+      <div *ngIf="isLoading"
+           class="d-flex justify-content-center align-items-center"
+           style="height:300px;">
+        <div class="spinner-border text-success" role="status"></div>
+        <span class="ms-3 text-secondary fw-semibold">Loading issue details...</span>
+      </div>
+
+      <!-- Detail Card -->
+      <div *ngIf="!isLoading && issue"
+           class="bg-white border rounded-3 shadow-sm"
+           style="width:100%; min-width:0; overflow:hidden;">
+
+        
+        <div class="px-4 py-3"
+             [ngClass]="{
+               'bg-danger':  issue.priority === 'HIGH',
+               'bg-warning': issue.priority === 'MEDIUM',
+               'bg-success': issue.priority === 'LOW'
+             }">
+          <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge bg-white fw-bold"
+                    [ngClass]="{
+                      'text-danger':  issue.priority === 'HIGH',
+                      'text-warning': issue.priority === 'MEDIUM',
+                      'text-success': issue.priority === 'LOW'
+                    }">
+                {{issue.priority}}
+              </span>
+              <span class="badge bg-white text-dark fw-bold">{{issue.type}}</span>
+            </div>
+            <span class="text-white small fw-semibold opacity-75">
+              #{{issue.issueId}} &bull; Created {{issue.createdOn | date:'dd MMM yyyy'}}
+            </span>
+          </div>
+        </div>
+
+        <div class="p-4">
+
+          <!-- SUCCESS -->
+          <div *ngIf="successMessage"
+               class="alert alert-success d-flex align-items-center gap-2 py-2 mb-4">
+            <i class="bi bi-check-circle-fill"></i> {{ successMessage }}
+          </div>
+
+          <!-- ERROR -->
+          <div *ngIf="errorMessage"
+               class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-4">
+            <i class="bi bi-exclamation-triangle-fill"></i> {{ errorMessage }}
+          </div>
+
+          <!-- Issue title -->
+          <h3 class="fw-bold text-dark mb-4">{{issue.summary}}</h3>
+
+          <div class="row g-4">
+
+            
+            <div class="col-7">
+
+              <!-- Description -->
+              <div class="mb-4">
+                <div class="fw-semibold text-secondary small text-uppercase mb-2"
+                     style="letter-spacing:.08em;">
+                  <i class="bi bi-card-text me-1"></i>Description
+                </div>
+                <div class="p-3 rounded-3 border bg-light" style="min-height:80px;line-height:1.7;">
+                  {{issue.description || 'No description provided.'}}
+                </div>
+              </div>
+
+              <!-- Details grid -->
+              <div class="mb-4">
+                <div class="fw-semibold text-secondary small text-uppercase mb-2"
+                     style="letter-spacing:.08em;">
+                  <i class="bi bi-list-check me-1"></i>Details
+                </div>
+                <div class="p-3 rounded-3 border">
+                  <div class="row g-3">
+                    <div class="col-6">
+                      <div class="small text-secondary mb-1">Type</div>
+                      <span class="badge bg-primary fw-bold">{{issue.type}}</span>
+                    </div>
+                    <div class="col-6">
+                      <div class="small text-secondary mb-1">Priority</div>
+                      <span class="badge fw-bold"
+                        [ngClass]="{'bg-danger':issue.priority==='HIGH','bg-warning text-dark':issue.priority==='MEDIUM','bg-success':issue.priority==='LOW'}">
+                        {{issue.priority}}
+                      </span>
+                    </div>
+                    <div class="col-6" *ngIf="issue.sprint">
+                      <div class="small text-secondary mb-1">Sprint</div>
+                      <div class="fw-semibold text-dark">{{issue.sprint}}</div>
+                    </div>
+                    <div class="col-6" *ngIf="issue.storyPoints">
+                      <div class="small text-secondary mb-1">Story Points</div>
+                      <div class="fw-semibold text-dark">{{issue.storyPoints}}</div>
+                    </div>
+                    <div class="col-12" *ngIf="issue.tags">
+                      <div class="small text-secondary mb-1">Tags</div>
+                      <div class="d-flex flex-wrap gap-1">
+                        <span *ngFor="let tag of issue.tags.split(',')"
+                              class="badge rounded-pill fw-semibold"
+                              style="background:#e0f2fe; color:#0369a1;">
+                          #{{tag.trim()}}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Assignee -->
+              <div>
+                <div class="fw-semibold text-secondary small text-uppercase mb-2"
+                     style="letter-spacing:.08em;">
+                  <i class="bi bi-person me-1"></i>Assignee
+                </div>
+                <div class="d-flex align-items-center gap-3 p-3 rounded-3 border">
+                  <img [src]="user?.profileImage || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'"
+                       class="rounded-circle border"
+                       style="width:44px;height:44px;object-fit:cover;">
+                  <div>
+                    <div class="fw-bold text-dark">{{user?.name}}</div>
+                    <div class="small text-secondary">{{user?.email}}</div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!--Status update-->
+            <div class="col-5">
+              <div class="p-4 rounded-3 border h-100"
+                   style="background:#f0fdf9; border-color:#a7f3d0!important;">
+
+                <div class="fw-semibold small text-uppercase mb-3"
+                     style="letter-spacing:.08em; color:#0f766e;">
+                  <i class="bi bi-arrow-repeat me-1"></i>Update Status
+                </div>
+
+                <!-- Current status badge -->
+                <div class="mb-3">
+                  <div class="small text-secondary mb-1">Current Status</div>
+                  <span class="badge fw-semibold px-3 py-2 fs-6"
+                        [ngClass]="{
+                          'bg-danger':            issue.status === 'TO_DO',
+                          'bg-warning text-dark': issue.status === 'DEVELOPMENT',
+                          'bg-info text-dark':    issue.status === 'TESTING',
+                          'bg-success':           issue.status === 'COMPLETED'
+                        }">
+                    {{ issue.status === 'TO_DO' ? 'To Do' :
+                       issue.status === 'DEVELOPMENT' ? 'Development' :
+                       issue.status === 'TESTING' ? 'Testing' : 'Completed' }}
+                  </span>
+                </div>
+
+                <!-- Status dropdown -->
+                <div class="mb-4">
+                  <label class="form-label fw-semibold text-dark small">
+                    Change Status
+                  </label>
+                  <select class="form-select" [(ngModel)]="selectedStatus">
+                    <option *ngFor="let s of statusOptions" [value]="s.value">
+                      {{s.label}}
+                    </option>
+                  </select>
+                  <div class="form-text mt-1 small text-secondary">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Select a new status and click Save Updates.
+                  </div>
+                </div>
+
+                <!-- Save Updates -->
+                <button class="btn fw-semibold w-100 rounded-3"
+                        style="background:#0f766e; color:#fff; height:44px;"
+                        [disabled]="!statusChanged || isSubmitting"
+                        (click)="saveUpdates()">
+                  <span *ngIf="isSubmitting"
+                        class="spinner-border spinner-border-sm me-2"></span>
+                  <i *ngIf="!isSubmitting" class="bi bi-save me-1"></i>
+                  {{ isSubmitting ? 'Saving...' : 'Save Updates' }}
+                </button>
+
+                <div *ngIf="!statusChanged && !isSubmitting"
+                     class="text-center mt-2 small text-secondary">
+                  Change the status above to enable this button
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

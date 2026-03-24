@@ -1,0 +1,124 @@
+<div class="container d-flex flex-column justify-content-center align-items-center vh-100 bg-light">
+
+  <h2 class="text-primary fw-bold mb-4 text-center">ISSUE TRACKING SYSTEM</h2>
+
+  <div class="card shadow-lg p-4 border-0 rounded-4" style="width:440px;">
+
+    <p class="text-center text-muted mb-3 fs-6">Create your account</p>
+
+    <div *ngIf="successMessage" class="alert alert-success text-center py-2">{{ successMessage }}</div>
+    <div *ngIf="errorMessage"   class="alert alert-danger  text-center py-2">{{ errorMessage }}</div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+      <!-- NAME -->
+      <div class="mb-3">
+        <input class="form-control rounded-3" [class.is-invalid]="showError('name')"
+               formControlName="name" placeholder="Full Name" maxlength="50">
+        <div class="invalid-feedback">
+          <span *ngIf="f['name'].errors?.['required']">Name is required.</span>
+          <span *ngIf="f['name'].errors?.['minlength']">Min 2 characters.</span>
+          <span *ngIf="f['name'].errors?.['maxlength']">Max 50 characters.</span>
+          <span *ngIf="f['name'].errors?.['invalidName']">Only letters and spaces allowed.</span>
+        </div>
+      </div>
+
+      <!-- EMAIL -->
+      <div class="mb-3">
+        <input class="form-control rounded-3" [class.is-invalid]="showError('email')"
+               formControlName="email" placeholder="Email Address">
+        <div class="invalid-feedback">Enter valid email (example&#64;domain.com)</div>
+      </div>
+
+      <!-- PASSWORD -->
+      <div class="mb-3">
+        <div class="input-group">
+          <input [type]="passwordVisible ? 'text' : 'password'"
+                 class="form-control rounded-start-3" [class.is-invalid]="showError('password')"
+                 formControlName="password" placeholder="Password" maxlength="20">
+          <span class="input-group-text bg-white" style="cursor:pointer" (click)="togglePassword()">
+            <i class="bi" [ngClass]="passwordVisible ? 'bi-eye-slash' : 'bi-eye'"></i>
+          </span>
+        </div>
+        <div class="text-danger small mt-1" *ngIf="showError('password')">
+          <span *ngIf="f['password'].errors?.['required']">Password is required.</span>
+          <span *ngIf="f['password'].errors?.['minlength']">Min 8 characters.</span>
+          <span *ngIf="f['password'].errors?.['maxlength']">Max 20 characters.</span>
+          <span *ngIf="f['password'].errors?.['pattern']">Must include uppercase, lowercase, number &amp; special character.</span>
+        </div>
+      </div>
+
+      <!-- CONFIRM PASSWORD -->
+      <div class="mb-3">
+        <div class="input-group">
+          <input [type]="confirmPasswordVisible ? 'text' : 'password'"
+                 class="form-control rounded-start-3"
+                 [class.is-invalid]="showError('confirmPassword') || passwordMismatch"
+                 formControlName="confirmPassword" placeholder="Confirm Password">
+          <span class="input-group-text bg-white" style="cursor:pointer" (click)="toggleConfirmPassword()">
+            <i class="bi" [ngClass]="confirmPasswordVisible ? 'bi-eye-slash' : 'bi-eye'"></i>
+          </span>
+        </div>
+        <div class="text-danger small mt-1" *ngIf="showError('confirmPassword') || passwordMismatch">
+          <span *ngIf="f['confirmPassword'].errors?.['required']">Please confirm your password.</span>
+          <span *ngIf="passwordMismatch">Passwords do not match.</span>
+        </div>
+      </div>
+
+      <!-- PROFILE IMAGE -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold small text-secondary mb-1">Profile Photo</label>
+
+        
+        <div *ngIf="!imagePreview"
+             class="border rounded-3 d-flex align-items-center gap-2 px-3 py-2"
+             style="border-style:dashed!important; cursor:pointer; background:#fafafa;"
+             (click)="fileInput.click()">
+          <i class="bi bi-cloud-upload text-primary fs-5"></i>
+          <div>
+            <div class="fw-semibold small text-dark mb-0">Click to upload photo</div>
+            <div class="text-secondary" style="font-size:11px;">JPG, PNG, GIF — Max 2MB</div>
+          </div>
+        </div>
+
+        
+        <div *ngIf="imagePreview"
+             class="border rounded-3 d-flex align-items-center gap-2 px-3 py-2"
+             style="background:#f8f9fa;">
+          <img [src]="imagePreview" class="rounded-circle border"
+               style="width:36px;height:36px;object-fit:cover;">
+          <div class="flex-grow-1 small fw-semibold text-dark">Photo selected ✓</div>
+          <button type="button" class="btn btn-outline-danger btn-sm rounded-3 py-0 px-2"
+                  (click)="removeImage()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <input #fileInput type="file" accept="image/*" class="d-none"
+               (change)="onFileSelected($event)">
+
+        <div class="text-danger small mt-1" *ngIf="imageError">{{ imageError }}</div>
+      </div>
+
+      <!-- ROLE -->
+      <div class="mb-3">
+        <select class="form-select rounded-3" [class.is-invalid]="showError('role')"
+                formControlName="role">
+          <option value="">Select Role</option>
+          <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
+        </select>
+        <div class="invalid-feedback">Role is required.</div>
+      </div>
+
+      <button class="btn btn-primary w-100 rounded-3 fw-semibold" [disabled]="form.invalid">
+        Create Account
+      </button>
+
+      <p class="text-center mt-3 mb-0 small">
+        Already have account?
+        <a routerLink="/login" class="fw-semibold text-primary">Login</a>
+      </p>
+
+    </form>
+  </div>
+</div>

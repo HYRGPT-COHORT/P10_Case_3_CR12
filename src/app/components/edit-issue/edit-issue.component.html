@@ -1,0 +1,248 @@
+<div class="d-flex vh-100 overflow-hidden bg-light">
+
+  <!-- Sidebar -->
+  <app-sidebar
+    [user]="user"
+    [projectsCount]="projects.length"
+    [issuesCount]="allIssues.length"
+    activePage="dashboard">
+  </app-sidebar>
+
+  <div class="d-flex flex-column flex-grow-1 overflow-hidden" style="min-width:0;">
+
+    <!-- TOP BAR -->
+    <div class="bg-white border-bottom px-4 d-flex align-items-center justify-content-between"
+         style="height:62px; flex-shrink:0;">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item">
+            <a routerLink="/owner-dashboard"
+               class="text-decoration-none text-primary fw-semibold">
+              Owner Dashboard
+            </a>
+          </li>
+          <li class="breadcrumb-item active fw-semibold text-dark" aria-current="page">
+            Edit Issue
+          </li>
+        </ol>
+      </nav>
+      <h5 class="fw-bold mb-0 text-primary">Issue Tracking System</h5>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="flex-grow-1 overflow-y-auto p-4" style="min-width:0;">
+
+      <!-- Loading spinner -->
+      <div *ngIf="isLoading"
+           class="d-flex justify-content-center align-items-center"
+           style="height:300px;">
+        <div class="spinner-border text-primary" role="status"></div>
+        <span class="ms-3 text-secondary fw-semibold">Loading issue details...</span>
+      </div>
+
+      <!-- Form card -->
+      <div *ngIf="!isLoading"
+           class="bg-white border rounded-3 shadow-sm p-4"
+           style="width:100%; min-width:0;">
+
+        <!-- Card header: title + read-only info -->
+        <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom">
+          <h5 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-pencil-square text-primary me-2"></i>Edit Issue
+          </h5>
+          <div class="d-flex align-items-center gap-3">
+            <span class="small text-secondary fw-semibold">
+              Issue ID:
+              <span class="badge bg-secondary ms-1">#{{issue?.issueId}}</span>
+            </span>
+            <span class="small text-secondary fw-semibold">
+              Created:
+              <span class="text-dark ms-1 fw-normal">
+                {{issue?.createdOn | date:'dd-MM-yyyy'}}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div class="mb-3 p-3 rounded-3 border bg-light">
+          <div class="small text-secondary fw-semibold mb-1">
+            <i class="bi bi-folder2-open me-1 text-primary"></i>Project
+          </div>
+          <div class="fw-bold text-dark fs-6">{{ projectName || '—' }}</div>
+          <div class="small text-secondary mt-1">
+            <i class="bi bi-lock-fill me-1"></i>Project cannot be changed
+          </div>
+        </div>
+
+        <!-- SUCCESS -->
+        <div *ngIf="successMessage"
+             class="alert alert-success d-flex align-items-center gap-2 py-2 mb-3">
+          <i class="bi bi-check-circle-fill"></i> {{ successMessage }}
+        </div>
+
+        <!-- ERROR -->
+        <div *ngIf="errorMessage"
+             class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-3">
+          <i class="bi bi-exclamation-triangle-fill"></i> {{ errorMessage }}
+        </div>
+
+        <div class="small text-secondary mb-3">
+          <i class="bi bi-info-circle me-1"></i>
+          Leave any field unchanged to keep the existing value.
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+          <!-- Row 1: Summary + Type -->
+          <div class="row g-3 mb-3">
+            <div class="col-8">
+              <label class="form-label fw-semibold">Summary</label>
+              <input class="form-control"
+                     [class.is-invalid]="showError('summary')"
+                     formControlName="summary"
+                     placeholder="Enter summary"
+                     maxlength="150">
+              <div class="invalid-feedback">
+                <span *ngIf="f['summary'].errors?.['maxlength']">Max 150 characters.</span>
+                <span *ngIf="f['summary'].errors?.['invalidChars']">
+                  Only letters, numbers, spaces and - / | . allowed.
+                </span>
+              </div>
+              <div class="form-text text-end small"
+                   [class.text-danger]="(f['summary'].value?.length || 0) > 140">
+                {{ f['summary'].value?.length || 0 }} / 150
+              </div>
+            </div>
+
+            <div class="col-4">
+              <label class="form-label fw-semibold">Type</label>
+              <select class="form-select" formControlName="type">
+                <option value="">— keep current —</option>
+                <option *ngFor="let t of typeOptions" [value]="t">{{t}}</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 2: Priority + Status -->
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Priority</label>
+              <select class="form-select" formControlName="priority">
+                <option value="">— keep current —</option>
+                <option *ngFor="let p of priorityOptions" [value]="p">{{p}}</option>
+              </select>
+            </div>
+
+            <div class="col-6">
+              <label class="form-label fw-semibold">Status</label>
+              <select class="form-select"
+                      [class.is-invalid]="showError('status')"
+                      formControlName="status">
+                <option value="">— keep current —</option>
+                <option *ngFor="let s of statusOptions" [value]="s.value">
+                  {{s.label}}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 3: Description -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Description
+              <span class="text-secondary fw-normal small">(optional)</span>
+            </label>
+            <textarea class="form-control"
+                      [class.is-invalid]="showError('description')"
+                      formControlName="description"
+                      placeholder="Enter description"
+                      rows="3"
+                      maxlength="500"></textarea>
+            <div class="invalid-feedback">Max 500 characters.</div>
+            <div class="form-text text-end small"
+                 [class.text-danger]="(f['description'].value?.length || 0) > 480">
+              {{ f['description'].value?.length || 0 }} / 500
+            </div>
+          </div>
+
+          <!-- Row 4: Assignee + Tags -->
+          <div class="row g-3 mb-3">
+            <div class="col-8">
+              <label class="form-label fw-semibold">Assignee</label>
+              <select class="form-select" formControlName="assignee">
+                <option value="">— keep current —</option>
+                <option *ngFor="let a of assignees" [value]="a.userId">{{a.name}}</option>
+              </select>
+            </div>
+
+            <div class="col-4">
+              <label class="form-label fw-semibold">
+                Tags
+                <span class="text-secondary fw-normal small">(optional)</span>
+              </label>
+              <input class="form-control"
+                     [class.is-invalid]="showError('tags')"
+                     formControlName="tags"
+                     placeholder="Enter tags"
+                     maxlength="100">
+              <div class="invalid-feedback">Max 100 characters.</div>
+            </div>
+          </div>
+
+          <!-- Row 5: Sprint + Story Points -->
+          <div class="row g-3 mb-4">
+            <div class="col-6">
+              <label class="form-label fw-semibold">
+                Sprint
+                <span class="text-secondary fw-normal small">(optional)</span>
+              </label>
+              <input type="number"
+                     class="form-control"
+                     [class.is-invalid]="showError('sprint')"
+                     formControlName="sprint"
+                     placeholder="e.g. 1, 2, 3"
+                     min="1">
+              <div class="invalid-feedback">
+                Must be a positive integer (1, 2, 3...).
+              </div>
+            </div>
+
+            <div class="col-6">
+              <label class="form-label fw-semibold">
+                Story Points
+                <span class="text-secondary fw-normal small">(prime only)</span>
+              </label>
+              <input type="number"
+                     class="form-control"
+                     [class.is-invalid]="showError('storyPoints')"
+                     formControlName="storyPoints"
+                     placeholder="e.g. 2, 3, 5, 7, 11"
+                     min="2">
+              <div class="invalid-feedback">
+                Must be a prime number (2, 3, 5, 7, 11...).
+              </div>
+            </div>
+          </div>
+
+          <!-- Buttons -->
+          <div class="d-flex gap-3 align-items-center">
+            <button type="submit"
+                    class="btn btn-primary px-4 fw-semibold"
+                    [disabled]="form.invalid || isSubmitting">
+              <span *ngIf="isSubmitting"
+                    class="spinner-border spinner-border-sm me-2"></span>
+              <i *ngIf="!isSubmitting" class="bi bi-check-lg me-1"></i>
+              {{ isSubmitting ? 'Updating...' : 'Update Issue' }}
+            </button>
+
+            <a routerLink="/owner-dashboard"
+               class="btn btn-outline-secondary px-4 fw-semibold">
+              <i class="bi bi-x-lg me-1"></i> Cancel
+            </a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

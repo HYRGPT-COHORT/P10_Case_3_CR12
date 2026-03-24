@@ -1,0 +1,334 @@
+<style>
+  .kanban-scroll::-webkit-scrollbar { display: none; }
+  .kanban-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+  .kanban-card {
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .kanban-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.10) !important;
+  }
+</style>
+
+<div class="d-flex bg-light" style="height:100vh; overflow:hidden;">
+
+  <!-- Sidebar -->
+  <app-sidebar
+    [user]="user"
+    [projectsCount]="projects.length"
+    [issuesCount]="issues.length"
+    activePage="dashboard">
+  </app-sidebar>
+
+  <!-- MAIN -->
+  <div style="display:flex; flex-direction:column; flex:1; min-width:0; height:100vh; overflow:hidden;">
+
+    <!-- TOP FILTER PANEL  -->
+    <div class="bg-white border-bottom px-4 pt-3 pb-3" style="flex-shrink:0;">
+
+      <div class="d-flex align-items-center gap-3 mb-2">
+        <div class="input-group flex-grow-1">
+          <span class="input-group-text bg-white border-end-0">
+            <i class="bi bi-search text-secondary"></i>
+          </span>
+          <input type="text" class="form-control border-start-0"
+                 placeholder="Search issues..."
+                 [(ngModel)]="searchText" (input)="applyFilters()">
+        </div>
+        <h5 class="fw-bold mb-0 text-primary text-nowrap">Issue Tracking System</h5>
+      </div>
+
+      <div class="mb-2">
+        <select class="form-select" [(ngModel)]="selectedProject" (change)="loadIssues()">
+          <option *ngFor="let p of projects" [ngValue]="p">{{p.projectName}}</option>
+        </select>
+      </div>
+
+      <div class="row g-2">
+        <div class="col-6">
+          <select class="form-select" [(ngModel)]="assigneeFilter" (change)="applyFilters()">
+            <option value="">All Assignees</option>
+            <option *ngFor="let a of assigneeList" [value]="a.userId">{{a.name}}</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <select class="form-select" [(ngModel)]="priorityFilter" (change)="applyFilters()">
+            <option value="">All Priorities</option>
+            <option value="HIGH">HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="LOW">LOW</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1; overflow:hidden; display:flex; flex-direction:column; padding:1.5rem; gap:1rem; min-height:0;">
+
+      <!-- No Projects -->
+      <div *ngIf="projects.length === 0" class="text-center mt-5">
+        <i class="bi bi-folder-x text-secondary" style="font-size:3.5rem;"></i>
+        <h5 class="text-secondary mt-3">No Projects Available</h5>
+        <p class="text-secondary small">Create your first project to get started.</p>
+        <a routerLink="/create-project" class="btn btn-primary mt-2">
+          <i class="bi bi-folder-plus me-1"></i>Create Project
+        </a>
+      </div>
+
+      <div *ngIf="selectedProject"
+           class="bg-white border rounded-3 p-3 shadow-sm"
+           style="flex-shrink:0; cursor:pointer;"
+           (click)="goToEditProject()"
+           title="Click to edit project">
+
+        <div class="d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 flex-shrink-0"
+               style="width:48px;height:48px;font-size:24px;">&#128193;</div>
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <h6 class="fw-bold mb-0 fs-5">{{selectedProject.projectName}}</h6>
+              <span class="badge bg-primary bg-opacity-10 text-primary small fw-normal">
+                <i class="bi bi-pencil-square me-1"></i>Click to edit
+              </span>
+            </div>
+            <p class="text-secondary mb-0 small">
+              Owner: <span class="fw-semibold text-dark">{{user?.name}}</span>
+            </p>
+          </div>
+          <div class="text-end">
+            <div class="text-secondary small mb-1">Duration</div>
+            <div class="fw-semibold small">
+              {{selectedProject.startDate | date:'dd-MM-yyyy'}}
+              &rarr;
+              {{selectedProject.endDate | date:'dd-MM-yyyy'}}
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3" *ngIf="issues.length > 0">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-semibold text-secondary">Project Progress</span>
+            <span class="small fw-bold"
+                  [ngClass]="{
+                    'text-success': progressPercent === 100,
+                    'text-primary': progressPercent > 0 && progressPercent < 100,
+                    'text-secondary': progressPercent === 0
+                  }">
+              {{completedCount}} / {{issues.length}} issues completed ({{progressPercent}}%)
+            </span>
+          </div>
+          <div class="progress rounded-pill" style="height:8px;">
+            <div class="progress-bar rounded-pill"
+                 role="progressbar"
+                 [style.width.%]="progressPercent"
+                 [ngClass]="{
+                   'bg-success': progressPercent === 100,
+                   'bg-primary': progressPercent > 0 && progressPercent < 100,
+                   'bg-secondary': progressPercent === 0
+                 }">
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3" *ngIf="issues.length === 0">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-semibold text-secondary">Project Progress</span>
+            <span class="small text-secondary">No issues yet</span>
+          </div>
+          <div class="progress rounded-pill" style="height:8px;">
+            <div class="progress-bar bg-secondary rounded-pill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!--  KANBAN BOARD  -->
+      <div *ngIf="projects.length > 0"
+           style="flex:1; display:flex; gap:1rem; min-height:0; overflow:hidden;">
+
+        <!-- ── TO DO ── -->
+        <div style="flex:1; display:flex; flex-direction:column; min-width:0; min-height:0;">
+          <!-- Header pinned -->
+          <div class="d-flex align-items-center gap-2 bg-white border rounded-bottom-3 mb-2 px-3 py-2 shadow-sm"
+               style="border-top:3px solid #dc3545!important; flex-shrink:0;">
+            <div class="d-flex align-items-center justify-content-center rounded-2 bg-danger bg-opacity-10"
+                 style="width:32px;height:32px;flex-shrink:0;">
+              <i class="bi bi-list-ul text-danger"></i>
+            </div>
+            <span class="fw-bold text-uppercase text-dark small" style="letter-spacing:.07em;flex:1;">To Do</span>
+            <span class="badge rounded-pill bg-danger">{{todo.length}}</span>
+          </div>
+          <!-- Scrollable cards -->
+          <div class="kanban-scroll" style="flex:1; overflow-y:auto; min-height:0;">
+            <div *ngIf="todo.length === 0"
+                 class="border rounded-3 p-4 text-center"
+                 style="border-style:dashed!important;border-color:#dc354580!important;background:rgba(220,53,69,0.03);">
+              <i class="bi bi-check2-circle text-secondary" style="font-size:1.8rem;"></i>
+              <p class="text-secondary small mt-2 mb-0">No issues to do</p>
+            </div>
+            <div *ngFor="let i of todo"
+                 class="bg-white border rounded-3 p-3 mb-2 shadow-sm kanban-card"
+                 (click)="goToEdit(i.issueId)">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary fw-semibold small">#{{i.issueId}}</span>
+                <span class="text-secondary small">{{i.createdOn | date:'dd-MM-yyyy'}}</span>
+              </div>
+              <h6 class="fw-bold mb-1">{{i.summary}}</h6>
+              <p class="text-secondary mb-3 small">{{i.description}}</p>
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                  <img [src]="i.profileImage || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'"
+                       class="rounded-circle border" style="width:26px;height:26px;object-fit:cover;">
+                  <span class="text-secondary small">{{i.userName || ('User ' + i.assignee)}}</span>
+                </div>
+                <div class="d-flex gap-1">
+                  <span class="badge fw-bold"
+                    [ngClass]="{'bg-danger':i.priority=='HIGH','bg-warning text-dark':i.priority=='MEDIUM','bg-success':i.priority=='LOW'}">
+                    {{i.priority}}
+                  </span>
+                  <span class="badge bg-primary fw-bold">{{i.type}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── DEVELOPMENT ── -->
+        <div style="flex:1; display:flex; flex-direction:column; min-width:0; min-height:0;">
+          <div class="d-flex align-items-center gap-2 bg-white border rounded-bottom-3 mb-2 px-3 py-2 shadow-sm"
+               style="border-top:3px solid #fd7e14!important; flex-shrink:0;">
+            <div class="d-flex align-items-center justify-content-center rounded-2"
+                 style="width:32px;height:32px;background:#fff5e6;flex-shrink:0;">
+              <i class="bi bi-code-slash" style="color:#fd7e14;"></i>
+            </div>
+            <span class="fw-bold text-uppercase text-dark small" style="letter-spacing:.07em;flex:1;">Development</span>
+            <span class="badge rounded-pill fw-bold text-white" style="background:#fd7e14;">{{dev.length}}</span>
+          </div>
+          <div class="kanban-scroll" style="flex:1; overflow-y:auto; min-height:0;">
+            <div *ngIf="dev.length === 0"
+                 class="border rounded-3 p-4 text-center"
+                 style="border-style:dashed!important;border-color:#fd7e1480!important;background:rgba(253,126,20,0.03);">
+              <i class="bi bi-code-slash text-secondary" style="font-size:1.8rem;"></i>
+              <p class="text-secondary small mt-2 mb-0">No issues in development</p>
+            </div>
+            <div *ngFor="let i of dev"
+                 class="bg-white border rounded-3 p-3 mb-2 shadow-sm kanban-card"
+                 (click)="goToEdit(i.issueId)">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary fw-semibold small">#{{i.issueId}}</span>
+                <span class="text-secondary small">{{i.createdOn | date:'dd-MM-yyyy'}}</span>
+              </div>
+              <h6 class="fw-bold mb-1">{{i.summary}}</h6>
+              <p class="text-secondary mb-3 small">{{i.description}}</p>
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                  <img [src]="i.profileImage || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'"
+                       class="rounded-circle border" style="width:26px;height:26px;object-fit:cover;">
+                  <span class="text-secondary small">{{i.userName || ('User ' + i.assignee)}}</span>
+                </div>
+                <div class="d-flex gap-1">
+                  <span class="badge fw-bold"
+                    [ngClass]="{'bg-danger':i.priority=='HIGH','bg-warning text-dark':i.priority=='MEDIUM','bg-success':i.priority=='LOW'}">
+                    {{i.priority}}
+                  </span>
+                  <span class="badge bg-primary fw-bold">{{i.type}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── TESTING ── -->
+        <div style="flex:1; display:flex; flex-direction:column; min-width:0; min-height:0;">
+          <div class="d-flex align-items-center gap-2 bg-white border rounded-bottom-3 mb-2 px-3 py-2 shadow-sm"
+               style="border-top:3px solid #0dcaf0!important; flex-shrink:0;">
+            <div class="d-flex align-items-center justify-content-center rounded-2"
+                 style="width:32px;height:32px;background:#e6fafd;flex-shrink:0;">
+              <i class="bi bi-lightning-charge text-info"></i>
+            </div>
+            <span class="fw-bold text-uppercase text-dark small" style="letter-spacing:.07em;flex:1;">Testing</span>
+            <span class="badge rounded-pill bg-info text-dark fw-bold">{{testing.length}}</span>
+          </div>
+          <div class="kanban-scroll" style="flex:1; overflow-y:auto; min-height:0;">
+            <div *ngIf="testing.length === 0"
+                 class="border rounded-3 p-4 text-center"
+                 style="border-style:dashed!important;border-color:#0dcaf080!important;background:rgba(13,202,240,0.03);">
+              <i class="bi bi-lightning text-secondary" style="font-size:1.8rem;"></i>
+              <p class="text-secondary small mt-2 mb-0">No issues in testing</p>
+            </div>
+            <div *ngFor="let i of testing"
+                 class="bg-white border rounded-3 p-3 mb-2 shadow-sm kanban-card"
+                 (click)="goToEdit(i.issueId)">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary fw-semibold small">#{{i.issueId}}</span>
+                <span class="text-secondary small">{{i.createdOn | date:'dd-MM-yyyy'}}</span>
+              </div>
+              <h6 class="fw-bold mb-1">{{i.summary}}</h6>
+              <p class="text-secondary mb-3 small">{{i.description}}</p>
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                  <img [src]="i.profileImage || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'"
+                       class="rounded-circle border" style="width:26px;height:26px;object-fit:cover;">
+                  <span class="text-secondary small">{{i.userName || ('User ' + i.assignee)}}</span>
+                </div>
+                <div class="d-flex gap-1">
+                  <span class="badge fw-bold"
+                    [ngClass]="{'bg-danger':i.priority=='HIGH','bg-warning text-dark':i.priority=='MEDIUM','bg-success':i.priority=='LOW'}">
+                    {{i.priority}}
+                  </span>
+                  <span class="badge bg-primary fw-bold">{{i.type}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── COMPLETED ── -->
+        <div style="flex:1; display:flex; flex-direction:column; min-width:0; min-height:0;">
+          <div class="d-flex align-items-center gap-2 bg-white border rounded-bottom-3 mb-2 px-3 py-2 shadow-sm"
+               style="border-top:3px solid #198754!important; flex-shrink:0;">
+            <div class="d-flex align-items-center justify-content-center rounded-2 bg-success bg-opacity-10"
+                 style="width:32px;height:32px;flex-shrink:0;">
+              <i class="bi bi-check2-all text-success"></i>
+            </div>
+            <span class="fw-bold text-uppercase text-dark small" style="letter-spacing:.07em;flex:1;">Completed</span>
+            <span class="badge rounded-pill bg-success fw-bold">{{done.length}}</span>
+          </div>
+          <div class="kanban-scroll" style="flex:1; overflow-y:auto; min-height:0;">
+            <div *ngIf="done.length === 0"
+                 class="border rounded-3 p-4 text-center"
+                 style="border-style:dashed!important;border-color:#19875480!important;background:rgba(25,135,84,0.03);">
+              <i class="bi bi-trophy text-secondary" style="font-size:1.8rem;"></i>
+              <p class="text-secondary small mt-2 mb-0">No completed issues yet</p>
+            </div>
+            <div *ngFor="let i of done"
+                 class="bg-white border rounded-3 p-3 mb-2 shadow-sm kanban-card"
+                 (click)="goToEdit(i.issueId)">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary fw-semibold small">#{{i.issueId}}</span>
+                <span class="text-secondary small">{{i.createdOn | date:'dd-MM-yyyy'}}</span>
+              </div>
+              <h6 class="fw-bold mb-1">{{i.summary}}</h6>
+              <p class="text-secondary mb-3 small">{{i.description}}</p>
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                  <img [src]="i.profileImage || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'"
+                       class="rounded-circle border" style="width:26px;height:26px;object-fit:cover;">
+                  <span class="text-secondary small">{{i.userName || ('User ' + i.assignee)}}</span>
+                </div>
+                <div class="d-flex gap-1">
+                  <span class="badge fw-bold"
+                    [ngClass]="{'bg-danger':i.priority=='HIGH','bg-warning text-dark':i.priority=='MEDIUM','bg-success':i.priority=='LOW'}">
+                    {{i.priority}}
+                  </span>
+                  <span class="badge bg-primary fw-bold">{{i.type}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,67 @@
+<div class="container d-flex flex-column justify-content-center align-items-center vh-100 bg-light">
+
+  <!-- Title -->
+  <h2 class="text-primary fw-bold mb-4 text-center">ISSUE TRACKING SYSTEM</h2>
+
+  
+  <div class="card shadow-lg p-4 border-0 rounded-4" style="width:440px;">
+
+    <p class="text-center text-muted mb-3 fs-6">Welcome back</p>
+
+    <!-- SUCCESS -->
+    <div *ngIf="successMessage" class="alert alert-success text-center py-2">
+      {{ successMessage }}
+    </div>
+
+    <!-- ERROR -->
+    <div *ngIf="errorMessage" class="alert alert-danger text-center py-2">
+      {{ errorMessage }}
+    </div>
+
+    <form #f="ngForm" (ngSubmit)="login(f)" novalidate>
+
+      <!-- EMAIL -->
+      <div class="mb-3">
+        <input name="email" ngModel required email
+               class="form-control rounded-3"
+               placeholder="Email Address">
+        <small class="text-danger" *ngIf="f.submitted || f.controls['email']?.touched">
+          <span *ngIf="f.controls['email']?.errors?.['required']">Email required</span>
+          <span *ngIf="f.controls['email']?.errors?.['email']">
+            Enter valid email (example&#64;domain.com)
+          </span>
+        </small>
+      </div>
+
+      <!-- PASSWORD -->
+      <div class="mb-3">
+        <div class="input-group">
+          <input [type]="passwordVisible ? 'text' : 'password'"
+                 name="password" ngModel required minlength="6"
+                 class="form-control rounded-start-3"
+                 placeholder="Password">
+          <span class="input-group-text bg-white" style="cursor:pointer"
+                (click)="togglePassword()">
+            <i class="bi" [ngClass]="passwordVisible ? 'bi-eye-slash' : 'bi-eye'"></i>
+          </span>
+        </div>
+        <small class="text-danger" *ngIf="f.submitted || f.controls['password']?.touched">
+          <span *ngIf="f.controls['password']?.errors?.['required']">Password required</span>
+          <span *ngIf="f.controls['password']?.errors?.['minlength']">Min 6 chars</span>
+        </small>
+      </div>
+
+      
+      <button class="btn btn-primary w-100 rounded-3 fw-semibold mt-1"
+              [disabled]="f.invalid">
+        Login
+      </button>
+
+      <p class="text-center mt-3 mb-0 small">
+        Don't have account?
+        <a routerLink="/signup" class="fw-semibold text-primary">Signup</a>
+      </p>
+
+    </form>
+  </div>
+</div>
